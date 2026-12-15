@@ -127,6 +127,16 @@ test("format affiché : date ET heure exactes, en heure de Tunis", () => {
 })
 
 test("filtre « Annulation gratuite » : la chambre réelle compte désormais (avant : 0 sur 54)", () => {
+  // hasFreeCancellation lit l'horloge réelle : le premier palier de frais doit
+  // rester dans le futur quelle que soit la date d'exécution (jamais de date
+  // figée — la fixture de production du 13/12/2026 est expirée depuis).
+  const future = new Date(Date.now() + 60 * 24 * 3600 * 1000)
+  const pad = (n: number) => String(n).padStart(2, "0")
+  const fromDate = `${pad(future.getUTCDate())}-${pad(future.getUTCMonth() + 1)}-${future.getUTCFullYear()} 00:00`
+  const futurePolicies = [
+    { ...PROD_POLICIES[0], fromDate },
+    ...PROD_POLICIES.slice(1),
+  ]
   const offer = {
     hotel: { id: 412 },
     boardings: [
@@ -134,7 +144,15 @@ test("filtre « Annulation gratuite » : la chambre réelle compte désormais (a
         id: 4,
         code: "LPD",
         pax: [
-          { rooms: [{ price: 86.728, stopReservation: false, ...room() }] },
+          {
+            rooms: [
+              {
+                price: 86.728,
+                stopReservation: false,
+                ...room({ cancellationPolicies: futurePolicies }),
+              },
+            ],
+          },
         ],
       },
     ],
